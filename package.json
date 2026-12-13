@@ -1,7 +1,9 @@
 {
   "private": true,
   "scripts": {
-    "prebuild": "node scripts/prebuild.js && node scripts/generate-excel.js",
+    "prebuild": "node scripts/prebuild.js && node scripts/generate-rdf.js",
+    "export:rdf": "node scripts/generate-rdf.js",
+    "export:excel": "node scripts/generate-excel.js",
     "build": "nuxt build",
     "dev": "nuxt dev --dotenv .env.local",
     "generate": "nuxt generate --dotenv .env.production",

@@ -73,7 +73,7 @@ export default defineNuxtConfig({
   },
 
   sitemap: {
-    exclude: ["/static/404.html", "/static/500.html", "/admin", "/admin/**", "/en/admin", "/en/admin/**"],
+    exclude: ["/static/404.html", "/static/500.html"],
     defaults: {
       lastmod: new Date().toISOString(),
       changefreq: "weekly",
@@ -191,6 +191,18 @@ export default defineNuxtConfig({
             `/en/spots/${mount.attributes.field_id}/`
           );
         });
+
+      // One page per poem (pages/poems/[id]), so a single poem can be linked to.
+      const poemsPath = path.resolve(__dirname, "public/data/jsonapi/node/poems.json");
+      if (fs.existsSync(poemsPath)) {
+        const poemsData = JSON.parse(fs.readFileSync(poemsPath, "utf-8"));
+        for (const poem of poemsData.data || []) {
+          const pid = poem.attributes?.field_id;
+          if (!pid) continue;
+          nitroConfig.prerender?.routes?.push(`/poems/${pid}/`);
+          nitroConfig.prerender?.routes?.push(`/en/poems/${pid}/`);
+        }
+      }
     },
   },
 
