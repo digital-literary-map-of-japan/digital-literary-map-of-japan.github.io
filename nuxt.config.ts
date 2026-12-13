@@ -191,6 +191,18 @@ export default defineNuxtConfig({
             `/en/spots/${mount.attributes.field_id}/`
           );
         });
+
+      // One page per poem (pages/poems/[id]), so a single poem can be linked to.
+      const poemsPath = path.resolve(__dirname, "public/data/jsonapi/node/poems.json");
+      if (fs.existsSync(poemsPath)) {
+        const poemsData = JSON.parse(fs.readFileSync(poemsPath, "utf-8"));
+        for (const poem of poemsData.data || []) {
+          const pid = poem.attributes?.field_id;
+          if (!pid) continue;
+          nitroConfig.prerender?.routes?.push(`/poems/${pid}/`);
+          nitroConfig.prerender?.routes?.push(`/en/poems/${pid}/`);
+        }
+      }
     },
   },
 
