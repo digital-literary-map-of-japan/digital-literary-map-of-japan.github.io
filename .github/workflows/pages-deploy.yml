@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +13,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -28,6 +30,7 @@ jobs:
           cache: npm
 
       - name: Configure Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
       - name: Install dependencies
@@ -36,6 +39,9 @@ jobs:
       - name: Run prebuild
         run: npm run prebuild
 
+      - name: Run data tests
+        run: npm test
+
       - name: Generate static site
         run: npm run generate
         env:
@@ -43,12 +49,18 @@ jobs:
           BASE_URL: /
           NODE_OPTIONS: --max-old-space-size=16384
 
+      - name: Run build smoke test
+        run: npm run test:build
+
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: .output/public
 
   deploy:
+    # Pull requests only build and test; deployment is for main and manual runs.
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:
