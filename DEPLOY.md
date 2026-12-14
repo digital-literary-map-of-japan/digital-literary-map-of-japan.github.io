@@ -65,6 +65,14 @@ npm run deploy:sakura
 
 `--delete` オプションでサーバー上の不要ファイルも同期削除されます。
 
+### 接続できないとき
+
+- **日本国内の IP アドレスから接続する。** さくらの「国外IPアドレスフィルター」が有効なため、
+  国外からの SSH は断られる。断られたときの表示は「Permission denied」で、パスワード違いと見分けがつかない。
+  国外にいるときは、国内の VPN などを経由する。GitHub Actions からも同じ理由で直接は送れない
+- `deploy:sakura` は ssh に `PubkeyAuthentication=no` を渡し、パスワード認証だけを使う。
+  これが無いと、手元の鍵を次々に試して「Too many authentication failures」で切られる
+
 ---
 
 ## 機密情報の取り扱い

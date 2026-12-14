@@ -11,7 +11,7 @@
     "generate": "nuxt generate --dotenv .env.production",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "deploy:sakura": "op run --env-file=./.env.local -- sh -c 'sshpass -p \"$SAKURA_PASSWORD\" rsync -avz --delete .output/public/ \"$SAKURA_USER@$SAKURA_HOST:$SAKURA_WWW_PATH/\"'"
+    "deploy:sakura": "op run --env-file=./.env.local -- sh -c 'sshpass -p \"$SAKURA_PASSWORD\" rsync -avz --delete -e \"ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password\" .output/public/ \"$SAKURA_USER@$SAKURA_HOST:$SAKURA_WWW_PATH/\"'"
   },
   "devDependencies": {
     "@mdi/js": "^7.4.47",
