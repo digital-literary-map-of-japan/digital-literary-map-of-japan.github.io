@@ -508,7 +508,7 @@ async function main() {
     .filter(ws => ws.name !== 'Pages (固定ページ)')
     .map(ws => ({
       name: ws.name,
-      count: ws.rowCount - 1,
+      count: sheetToRows(ws).length,
     }));
   const modDate = wb.modified || wb.created || stats.mtime;
   const meta = {
