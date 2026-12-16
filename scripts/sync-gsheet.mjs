@@ -283,14 +283,13 @@ export function formatDiffMarkdown(diff, maxDetails = 30) {
     for (const item of s.modified) {
       if (shown < maxDetails) {
         const cols = item.changedCols.map((c) => `「${c.column}」`).join('・');
-        const first = item.changedCols[0];
-        const preview =
-          item.changedCols.length === 1
-            ? `（\`${truncate(first.before)}\` → \`${truncate(first.after)}\`）`
-            : '';
-        lines.push(
-          `- **[変更]** ${s.sheetName} 行${item.row}: ${item.label} — ${cols}${preview}`
-        );
+        lines.push(`- **[変更]** ${s.sheetName} 行${item.row}: ${item.label} — ${cols}`);
+        for (const c of item.changedCols.slice(0, 5)) {
+          lines.push(`  - ${c.column}: \`${truncate(c.before, 80)}\` → \`${truncate(c.after, 80)}\``);
+        }
+        if (item.changedCols.length > 5) {
+          lines.push(`  - （ほか ${item.changedCols.length - 5} 列に変更あり）`);
+        }
         shown++;
       } else {
         omitted++;
