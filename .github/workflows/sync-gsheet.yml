@@ -1,0 +1,104 @@
+name: Sync dataset from Google Sheets
+
+on:
+  workflow_dispatch:
+    inputs:
+      triggered_by:
+        description: '実行者（スプレッドシートのボタンから自動入力）'
+        required: false
+        default: 'GitHub Actions 手動実行'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-gsheet
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check GSHEET_ID variable
+        id: config
+        env:
+          GSHEET_ID: ${{ vars.GSHEET_ID }}
+        run: |
+          if [ -z "$GSHEET_ID" ]; then
+            echo "::error::リポジトリ変数 GSHEET_ID が設定されていません。Settings -> Secrets and variables -> Actions -> Variables に追加してください。"
+            exit 1
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        if: steps.config.outputs.configured == 'true'
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Setup Node
+        if: steps.config.outputs.configured == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.config.outputs.configured == 'true'
+        run: npm ci
+
+      - name: Download and diff Google Spreadsheet
+        id: sync
+        if: steps.config.outputs.configured == 'true'
+        env:
+          GSHEET_ID: ${{ vars.GSHEET_ID }}
+        run: |
+          node scripts/sync-gsheet.mjs \
+            --summary-file /tmp/gsheet-diff.md
+
+      - name: Run prebuild and data tests
+        if: steps.config.outputs.configured == 'true' && steps.sync.outputs.changed == 'true'
+        run: |
+          npm run prebuild
+          npm test
+
+      - name: Create or update Pull Request
+        if: steps.config.outputs.configured == 'true' && steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GSHEET_ID: ${{ vars.GSHEET_ID }}
+          TRIGGERED_BY: ${{ inputs.triggered_by || 'GitHub Actions 手動実行' }}
+          ADDED: ${{ steps.sync.outputs.added }}
+          MODIFIED: ${{ steps.sync.outputs.modified }}
+          REMOVED: ${{ steps.sync.outputs.removed }}
+        run: |
+          BRANCH="sync/gsheet"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$BRANCH"
+          git add public/downloads/dlm-dataset.xlsx
+          git commit -m "data: sync dlm-dataset.xlsx from Google Sheets"
+          git push --force origin "$BRANCH"
+
+          {
+            echo "## Google スプレッドシートからのデータ更新"
+            echo ""
+            echo "- 実行元: ${TRIGGERED_BY}"
+            echo "- スプレッドシート: https://docs.google.com/spreadsheets/d/${GSHEET_ID}/edit"
+            echo "- データチェック (\`npm run prebuild && npm test\`): **通過済み**"
+            echo ""
+            cat /tmp/gsheet-diff.md
+            echo ""
+            echo "---"
+            echo "問題なければ **Merge pull request** を押すと、GitHub Pages に自動で公開されます。"
+          } > /tmp/pr-body.md
+
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          TITLE="data: Google スプレッドシートからの更新 (+${ADDED} / ~${MODIFIED} / -${REMOVED})"
+
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --title "$TITLE" --body-file /tmp/pr-body.md
+            echo "Updated existing PR #${EXISTING_PR}"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file /tmp/pr-body.md
+          fi

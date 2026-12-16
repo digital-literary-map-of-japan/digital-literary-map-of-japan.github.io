@@ -3,7 +3,9 @@
   "scripts": {
     "prebuild": "node scripts/prebuild.js && node scripts/generate-rdf.js",
     "test": "node --test tests/data/data.test.mjs",
+    "test:sync": "node --test tests/sync/sync-gsheet.test.mjs",
     "test:build": "node --test tests/build/build.test.mjs",
+    "sync:gsheet": "node scripts/sync-gsheet.mjs",
     "export:rdf": "node scripts/generate-rdf.js",
     "export:excel": "node scripts/generate-excel.js",
     "build": "nuxt build",
